@@ -1,0 +1,12 @@
+# Install a matching torch/torchvision pair for your CPU or GPU runtime.
+# See https://pytorch.org/get-started/locally/ for the platform-specific command.
+torch
+torchvision
+numpy
+opencv-python
+Pillow
+tqdm
+optuna
+matplotlib
+seaborn
+scikit-learn

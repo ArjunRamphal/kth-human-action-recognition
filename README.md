@@ -1,80 +1,59 @@
-# Human Action Recognition via Advanced Sequence Modelling
+# KTH Human Action Recognition
 
-This repository contains the code and resources for a Machine Learning sequence modelling project, developed as an investigation into Video Action Recognition (VAR). The primary goal is to allow computational systems to automatically detect, label, and analyse human activities directly from raw, sequential video streams. 
+A Google Colab project comparing six sequence models for video-based human action recognition: **RNN, GRU, LSTM, BiLSTM, Transformer, and a custom bidirectional selective state space model**. Developed for **COMP703** at the University of KwaZulu-Natal.
 
-For comprehensive details on the dataset splitting, experimental rigour, and architectural comparisons, please refer to the **COMP703 Project.pdf** document.
+The pipeline extracts frame features with a pretrained MobileNetV2 backbone and trains sequence classifiers on the six KTH actions: boxing, handclapping, handwaving, jogging, running, and walking.
 
-### Project Team
-*   **Arjun Ramphal**
-*   **Darian Robert**
-*   **Lokadi Naicker**
-*   **Keolin Naicker**
+## Run the project
 
----
+1. [Open the notebook in Google Colab](https://colab.research.google.com/github/ArjunRamphal/kth-human-action-recognition/blob/master/notebooks/Human_Action_Recognition.ipynb) and select a GPU runtime.
+2. Download the videos from the [official KTH dataset page](https://www.csc.kth.se/cvap/actions/) and prepare the Google Drive workspace described in [SETUP.md](docs/SETUP.md).
+3. Check the dependencies, then run the notebook's five stages in order.
 
-## Project Overview
+The dataset, extracted features, and trained checkpoints are not included in this repository. Training requires your own prepared workspace and can take substantially longer than inspecting the saved notebook outputs.
 
-Real-world human behaviour is dynamic, and while deep learning achieves high accuracy in static image classification, sequence-based architectures are required to extract deep temporal patterns. This project transitions from spatial feature extraction to joint spatiotemporal modelling.
+## Pipeline
 
-Automating action recognition has practical significance in several real-world domains:
-*   Smart Healthcare & Eldercare
-*   Surveillance & Public Safety
-*   Human-Computer Interaction (HCI)
+| Stage | Work performed | Generated files |
+| --- | --- | --- |
+| 1. Profile and split | Assign AVI files to disjoint subject groups | `train_test_splits/kth_official_splits.json` |
+| 2. Extract features | Sample up to 30 frames per video and create MobileNetV2 embeddings | `processed_features/{training,validation,testing}/*.npy` |
+| 3. Train recurrent models | Search 15 Optuna trials per architecture, then train for 30 epochs | Four baseline checkpoints, configuration files, and loss curves |
+| 4. Train advanced models | Search 15 trials per architecture, then train for 30 epochs | Transformer and bidirectional SSM checkpoints, configurations, and curves |
+| 5. Benchmark | Compare all six models on the validation partition | Metrics JSON and a six-panel confusion matrix |
 
----
+Each video becomes a `30 x 1280` feature matrix. Short sequences are zero-padded. The state space model is implemented directly in PyTorch; the report labels it "Mamba", but it does not use the external `mamba-ssm` package.
 
-## Dataset
+## Recorded validation results
 
-The project utilizes the **KTH Action Recognition dataset**. 
-*   The dataset categorises human actions into six distinct classes: boxing, handclapping, handwaving, jogging, running, and walking.
-*   Data is strictly partitioned into training, validation, and testing sets based on subject IDs to prevent data leakage.
-*   The dataset splitting and imbalance profiling logic are locked and saved to a static JSON file for experimental reproducibility.
+These scores are retained from the original notebook run on **192 validation videos**. They have not been reproduced by retraining during repository cleanup.
 
----
+| Model | Accuracy (%) | Weighted F1 (%) |
+| --- | ---: | ---: |
+| RNN | 79.69 | 79.36 |
+| GRU | 80.73 | 80.31 |
+| LSTM | 79.69 | 79.89 |
+| BiLSTM | 83.85 | 83.72 |
+| Transformer | 86.98 | 87.14 |
+| Bidirectional SSM | 88.02 | 88.25 |
 
-## Methodology
+The validation data is also used for hyperparameter selection and checkpoint selection. These figures therefore describe validation performance, rather than an independent test result. The pipeline prepares a testing partition, but the final benchmarking stage currently reads validation features. See [EXPERIMENT_NOTES.md](docs/EXPERIMENT_NOTES.md) for interpretation and rerun details.
 
-The machine learning pipeline is built entirely in Python, utilizing PyTorch and Optuna for rigorous hyperparameter optimization.
+## Repository layout
 
-*   **Spatial Feature Extraction:** OpenCV is used to sample exactly 30 frames evenly across each video clip. 
-*   **Dimensionality Reduction:** A pre-trained MobileNetV2 architecture acts as the spatial backbone to extract dense 1280-dimensional feature embedding vectors.
-*   **Foundational Recurrent Architectures Evaluated:** Standard RNN, GRU, LSTM, and Bidirectional LSTM (BiLSTM).
-*   **Advanced Contextual Architectures Evaluated:** Vision Sequence Transformer and Bidirectional State Space Model (SSM / Mamba).
+| Path | Purpose |
+| --- | --- |
+| [notebooks/Human_Action_Recognition.ipynb](notebooks/Human_Action_Recognition.ipynb) | Five-stage workflow with original outputs and stage descriptions |
+| [requirements.txt](requirements.txt) | Python dependencies |
+| [docs/SETUP.md](docs/SETUP.md) | Colab, dataset, workspace, and checkpoint setup |
+| [docs/EXPERIMENT_NOTES.md](docs/EXPERIMENT_NOTES.md) | Evaluation scope, reproducibility, and rerun fixes |
+| [docs/Human_Action_Recognition_Report.pdf](docs/Human_Action_Recognition_Report.pdf) | Original project report, with student numbers removed |
+| [docs/COMP703_Project_Brief.pdf](docs/COMP703_Project_Brief.pdf) | University project brief |
+| [LICENSE](LICENSE) | MIT license for the repository code |
 
----
+## Project team
 
-## Environment and Setup
-
-This project is optimized and designed to be executed in **Google Colab** with a mounted Google Drive environment. 
-
-Before running the pipeline, you must establish the correct folder architecture in your Google Drive so the scripts can locate the raw data. Set up your Google Drive exactly as follows:
-
-```text
-My Drive/
-└── comp703_project/
-    └── raw_kTH/
-        ├── boxing/        (contains .avi clips)
-        ├── handclapping/  (contains .avi clips)
-        ├── handwaving/    (contains .avi clips)
-        ├── jogging/       (contains .avi clips)
-        ├── running/       (contains .avi clips)
-        └── walking/       (contains .avi clips)
-```
-
-The code will automatically mount your Google Drive to `/content/drive` and target the base directory at `/content/drive/MyDrive/comp703_project`. As you execute the scripts, the pipeline will automatically generate the necessary output subfolders (such as `train_test_splits`, `processed_features`, `models`, and `reports`) within this base directory.
-
-### Prerequisites
-Ensure you have the following Python libraries installed in your runtime:
-`torch`, `torchvision`, `opencv-python`, `optuna`, `numpy`, `matplotlib`, `seaborn`, `scikit-learn`, `tqdm`.
-
----
-
-## Execution Steps
-
-The project is structured into modular code blocks designed to be executed sequentially. 
-
-1.  **Dataset Profiling & Splitting:** Run the first code block to scan the videos, verify subject alignments, and generate a locked `kth_official_splits.json` file to guarantee experimental reproducibility.
-2.  **Spatial Feature Extraction:** Run the second code block to sample frames and process them through the MobileNetV2 backbone. This converts the videos into 1280-dimensional sequence matrices saved as `.npy` files.
-3.  **Foundational Sequence Modelling:** Run the third code block to execute an isolated Optuna optimization search and deep-train the foundational recurrent architectures (RNN, GRU, LSTM, BiLSTM).
-4.  **Advanced Sequence Modelling:** Run the fourth code block to optimize and train the Vision Sequence Transformer and Bidirectional SSM (Mamba) models.
-5.  **Benchmarking & Evaluation:** Run the final code block to evaluate all trained models against the validation set. This compiles the diagnostic performance metrics and generates a 6-panel normalized confusion matrix grid.
+- Arjun Ramphal
+- Darian Robert
+- Lokadi Naicker
+- Keolin Naicker
