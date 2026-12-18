@@ -47,8 +47,6 @@ The validation data is also used for hyperparameter selection and checkpoint sel
 | [requirements.txt](requirements.txt) | Python dependencies |
 | [docs/SETUP.md](docs/SETUP.md) | Colab, dataset, workspace, and checkpoint setup |
 | [docs/EXPERIMENT_NOTES.md](docs/EXPERIMENT_NOTES.md) | Evaluation scope, reproducibility, and rerun fixes |
-| [docs/Human_Action_Recognition_Report.pdf](docs/Human_Action_Recognition_Report.pdf) | Original project report, with student numbers removed |
-| [docs/COMP703_Project_Brief.pdf](docs/COMP703_Project_Brief.pdf) | University project brief |
 | [LICENSE](LICENSE) | MIT license for the repository code |
 
 ## Project team
